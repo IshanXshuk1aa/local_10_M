@@ -1,0 +1,13 @@
+torch
+numpy
+sentencepiece
+datasets
+pyyaml
+pydantic
+tqdm
+tensorboard
+
+[dev]
+pytest
+ruff
+mypy

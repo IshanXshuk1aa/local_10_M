@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Type checking
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
+
+# Environment
+.env
+
+# Data
+data/raw/*
+data/processed/*
+data/tokenized/*
+data/*.jsonl
+data/*.model
+
+# Model checkpoints
+checkpoints/*
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Experiment runs
+runs/*
+logs/*
+
+# OS
+.DS_Store
+Thumbs.db

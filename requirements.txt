@@ -1,0 +1,12 @@
+torch
+numpy
+sentencepiece
+datasets
+pyyaml
+pydantic
+tqdm
+tensorboard
+pytest
+ruff
+mypy
+sentencepiece>=0.2.0

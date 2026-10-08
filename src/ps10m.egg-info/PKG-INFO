@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: ps10m
+Version: 0.1.0
+Summary: Compact local reasoning model and task execution system
+Requires-Python: >=3.11
+Requires-Dist: torch
+Requires-Dist: numpy
+Requires-Dist: sentencepiece
+Requires-Dist: datasets
+Requires-Dist: pyyaml
+Requires-Dist: pydantic
+Requires-Dist: tqdm
+Requires-Dist: tensorboard
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: mypy; extra == "dev"

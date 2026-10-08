@@ -1,0 +1,2 @@
+{"prompt": "Write a Python function to compute the greatest common divisor (GCD) using Euclid's algorithm.", "completion": "def gcd(a: int, b: int) -> int:\n    while b != 0:\n        a, b = b, a % b\n    return a"}
+{"prompt": "Write a Python function to check whether an integer is prime.", "completion": "def is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True"}
