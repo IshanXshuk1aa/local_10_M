@@ -12,17 +12,23 @@ def main():
     combined_data = []
     
     for row in code_dataset:
+        prompt = row["instruction"].strip()
+        if "input" in row and row["input"].strip():
+            prompt += "\n" + row["input"].strip()
+            
         combined_data.append({
-            "instruction": row["instruction"],
-            "input": row["input"] if "input" in row else "",
-            "output": row["output"]
+            "prompt": prompt,
+            "completion": row["output"].strip()
         })
         
     for row in chat_dataset:
+        prompt = row["instruction"].strip()
+        if "context" in row and row["context"].strip():
+            prompt += "\n" + row["context"].strip()
+            
         combined_data.append({
-            "instruction": row["instruction"],
-            "input": row["context"] if "context" in row else "",
-            "output": row["response"]
+            "prompt": prompt,
+            "completion": row["response"].strip()
         })
 
     print(f"Total examples gathered: {len(combined_data)}")

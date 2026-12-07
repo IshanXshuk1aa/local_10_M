@@ -4,9 +4,9 @@ import torch
 import logging
 from pathlib import Path
 
-from ps10m.models.components import PS10MModel
-from ps10m.models.config import PS10MConfig
-from ps10m.tokenizer.bpe import SentencePieceTokenizer
+from ps10m.config import load_model_config
+from ps10m.model.architecture import build_architecture
+from ps10m.tokenizer.sentencepiece import SentencePieceTokenizer
 from ps10m.generation.generate import generate_text
 
 logger = logging.getLogger(__name__)
@@ -18,10 +18,13 @@ def load_system(checkpoint_path: str, tokenizer_path: str, device: torch.device)
     logger.info(f"Loading model from {checkpoint_path}...")
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     
-    config = PS10MConfig()
-    model = PS10MModel(config)
+    config_path = Path("configs/model/ps10m.yaml")
+    config = load_model_config(config_path)
+    model = build_architecture(config)
     
-    if "model_state_dict" in checkpoint:
+    if "model" in checkpoint:
+        model.load_state_dict(checkpoint["model"])
+    elif "model_state_dict" in checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
     else:
         model.load_state_dict(checkpoint)
@@ -34,11 +37,11 @@ def load_system(checkpoint_path: str, tokenizer_path: str, device: torch.device)
 def main():
     parser = argparse.ArgumentParser(description="PS-10M Conversational Coding Assistant")
     parser.add_argument("--checkpoint", type=str, required=True, help="Path to model checkpoint (.pt)")
-    parser.add_argument("--tokenizer", type=str, default="data/tokenizer.model", help="Path to tokenizer model")
-    parser.add_argument("--temperature", type=float, default=0.2, help="Generation temperature")
-    parser.add_argument("--top-p", type=float, default=0.95, help="Top-p sampling")
-    parser.add_argument("--top-k", type=int, default=50, help="Top-k sampling")
-    parser.add_argument("--repetition-penalty", type=float, default=1.1, help="Repetition penalty")
+    parser.add_argument("--tokenizer", type=str, default="artifacts/tokenizer/ps10m.model", help="Path to tokenizer model")
+    parser.add_argument("--temperature", type=float, default=0.7, help="Generation temperature")
+    parser.add_argument("--top-p", type=float, default=0.90, help="Top-p sampling")
+    parser.add_argument("--top-k", type=int, default=40, help="Top-k sampling")
+    parser.add_argument("--repetition-penalty", type=float, default=1.25, help="Repetition penalty")
     parser.add_argument("--max-new-tokens", type=int, default=512, help="Max tokens to generate")
     parser.add_argument("--device", type=str, default=None, help="Device (cpu, cuda, mps)")
     
@@ -95,15 +98,15 @@ def main():
             
             print(f"Assistant: ", end="", flush=True)
             
-            # For simplicity, we just generate the whole response in one go.
-            # In a production system we'd stream it, but generate_text returns a string.
-            eos_id = tokenizer.eos_id
-            try:
-                user_token_id = tokenizer.token_to_id("<user>")
-                if user_token_id != tokenizer.unk_id:
-                    eos_id = [tokenizer.eos_id, user_token_id]
-            except Exception:
-                pass
+            # Stop on EOS or any conversational boundary token
+            stop_tokens = [tokenizer.eos_id]
+            for marker in ["<user>", "<assistant>", "</s>"]:
+                try:
+                    m_id = tokenizer.token_to_id(marker)
+                    if m_id != tokenizer.unk_id and m_id not in stop_tokens:
+                        stop_tokens.append(m_id)
+                except Exception:
+                    pass
                 
             response = generate_text(
                 model=model,
@@ -114,15 +117,22 @@ def main():
                 top_k=args.top_k,
                 top_p=args.top_p,
                 repetition_penalty=args.repetition_penalty,
-                eos_token_id=eos_id,
+                eos_token_id=stop_tokens,
                 device=device,
                 add_bos=True if not conversation_history else False
             )
             
-            print(response)
+            # Clean up any trailing turn markers
+            clean_response = response
+            for marker in ["<user>", "<assistant>", "<s>", "</s>"]:
+                if marker in clean_response:
+                    clean_response = clean_response.split(marker)[0]
+            clean_response = clean_response.strip()
             
-            # Update history
-            conversation_history = full_prompt + response + "\n"
+            print(clean_response)
+            
+            # Update history with clean response
+            conversation_history = full_prompt + clean_response + "\n"
             
         except KeyboardInterrupt:
             print("\nExiting...")
